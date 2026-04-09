@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Undo/Redo Manager</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f4f4f9; }
+        
+        .controls { margin: 20px; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        #canvas { 
+            width: 400px; height: 300px; border: 2px dashed #ccc; background: white;
+            position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; padding: 15px;
+        }
+
+        .stamp { 
+            padding: 8px 12px; background: #007bff; color: white; border-radius: 4px; font-size: 14px; animation: pop 0.2s ease-out;
+        }
+
+        button { padding: 8px 16px; cursor: pointer; border: none; border-radius: 4px; transition: 0.2s; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-add { background: #28a745; color: white; }
+        .btn-undo { background: #ffc107; }
+        .btn-redo { background: #17a2b8; color: white; }
+
+        @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <h2>Action History Manager</h2>
+
+    <div class="controls">
+        <input type="text" id="userInput" placeholder="Type something...">
+        <button class="btn-add" onclick="performAction()">Add Item</button>
+        <hr>
+        <button class="btn-undo" id="undoBtn" onclick="undo()" disabled>Undo</button>
+        <button class="btn-redo" id="redoBtn" onclick="redo()" disabled>Redo</button>
+    </div>
+
+    <div id="canvas"></div>
+
+    <script>
+        // 1. THE STACKS
+        let undoStack = [];
+        let redoStack = [];
+
+        const canvas = document.getElementById('canvas');
+        const input = document.getElementById('userInput');
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+
+        // 2. CORE LOGIC
+        function performAction() {
+            const val = input.value.trim();
+            if (!val) return;
+
+            // Push current state to undo stack
+            undoStack.push(val);
+            // Clear redo stack because a new action breaks the "future" chain
+            redoStack = [];
+            
+            input.value = '';
+            render();
+        }
+
+        function undo() {
+            if (undoStack.length === 0) return;
+            
+            // Move from Undo to Redo
+            const item = undoStack.pop();
+            redoStack.push(item);
+            
+            render();
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            
+            // Move from Redo back to Undo
+            const item = redoStack.pop();
+            undoStack.push(item);
+            
+            render();
+        }
+
+        // 3. UI RENDERING
+        function render() {
+            // Clear canvas
+            canvas.innerHTML = '';
+
+            // Draw everything currently in the undoStack
+            undoStack.forEach(text => {
+                const div = document.createElement('div');
+                div.className = 'stamp';
+                div.textContent = text;
+                canvas.appendChild(div);
+            });
+
+            // Update button states
+            undoBtn.disabled = undoStack.length === 0;
+            redoBtn.disabled = redoStack.length === 0;
+        }
+    </script>
+</body>
+</html>
